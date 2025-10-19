@@ -1,0 +1,41 @@
+- name: Deply full stack app
+  hosts: droplet
+  become: yes
+  roles:
+    - common
+    - docker
+    - docker_compose
+    - nginx
+    - applications
+
+  tasks:
+    - name: Update apt packages
+      apt:
+        update_cache: yes
+        upgrade: dist
+    
+    - name: Install Docker and Docker Compose
+      apt:
+        name:
+          - docker.io
+          - docker-compose
+        state: present
+        update_cache: yes
+
+    - name: Ensure Docker service is running
+      service:
+        name: docker
+        state: started
+        enabled: yes
+    
+    - name: Copy docker-compose project
+      synchronize:
+        src: ../app/
+        dest: /opt/fullstack/
+        recursive: yes
+        delete: yes
+    
+    - name: Run the app with Docker Compose
+      shell: |
+        cd /opt/fullstack/
+        docker-compose up -d --build
